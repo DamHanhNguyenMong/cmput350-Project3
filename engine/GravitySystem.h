@@ -24,9 +24,9 @@ public:
 	const std::string & GetName() const override
 	{ static std::string name("GravitySystem"); return name; }
 	
-	tSystemReturn Run(EngineView<Components...> *engine) override
+	tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override 
 	{
-		auto& entityManager = engine->GetEntityManager();
+		auto& entityManager = scene->GetEntityManager();
 
 		EntityID entity = 0;
 		// GravityComponent has no entity field so we loop through each entity and check if it has a GravityComponent

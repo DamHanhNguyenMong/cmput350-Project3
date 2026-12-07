@@ -18,8 +18,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override { 
-        auto& entityManager = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto& entityManager = scene->GetEntityManager();
 
         EntityID entity = 0;
         // MovementComponent has no entity field so we loop through each entity and check if it has a MovementComponent

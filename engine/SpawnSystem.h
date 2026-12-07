@@ -22,8 +22,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& em = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto& em = scene->GetEntityManager();
         auto& spawnStorage = em.template GetComponentStorage<SpawnComponent>();
         // Store requests first because creating entities can resize storage
         // since adding a component during iteration can invalidate iterators, 
