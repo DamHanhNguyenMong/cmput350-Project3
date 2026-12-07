@@ -3,6 +3,7 @@
 #include "EntityManager.h"
 #include "WindowManager.h"
 #include "SystemManager.h"
+#include "SpriteManager.h"
 
 namespace ECSEngine {
 
@@ -22,6 +23,7 @@ public:
     virtual EntityManager<Components...>& GetEntityManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
     virtual SystemManager<Components...>& GetSystemManager() = 0;
+    virtual SpriteManager& GetSpriteManager() = 0;
 
     virtual tSceneReturn DoOneFrame(EngineView<Components...>* engine) = 0;
 };
@@ -42,6 +44,7 @@ public:
 	{
 		return mSystemManager;
 	}
+    SpriteManager& GetSpriteManager() override { return mSpriteManager; }
 	[[nodiscard]] tSceneReturn DoOneFrame(EngineView<Components...>* engine) override {
         if (!mSystemManager.Run(engine, this))
             return kSceneDone;
@@ -56,6 +59,7 @@ private:
     WindowManager& mWindowManager;
     EntityManager<Components...> mEntityManager;
     SystemManager<Components...> mSystemManager;
+    SpriteManager mSpriteManager;
 };
 
 
