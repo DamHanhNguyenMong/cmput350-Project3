@@ -14,6 +14,7 @@ public:
     }
 
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        (void)engine;
         auto& em = scene->GetEntityManager();
 
         // Go through all entities and check if they are score components

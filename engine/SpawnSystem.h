@@ -23,6 +23,7 @@ public:
     }
 
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        (void)engine;
         auto& em = scene->GetEntityManager();
         auto& spawnStorage = em.template GetComponentStorage<SpawnComponent>();
         // Store requests first because creating entities can resize storage

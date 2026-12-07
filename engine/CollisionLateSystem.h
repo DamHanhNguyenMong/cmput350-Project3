@@ -19,6 +19,7 @@ public:
     }
 
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        (void)engine;
         auto& entityManager = scene->GetEntityManager();
 
         EntityID entity = 0;
