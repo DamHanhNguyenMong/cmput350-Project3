@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <string>
+#include <cmath>
 
 #include "Keyboard.h"
 #include "LocationComponent.h"
@@ -35,8 +36,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override { 
-        auto& entityManager = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        auto& entityManager = scene->GetEntityManager();
 
         auto& inputStorage = entityManager.template GetComponentStorage<InputComponent>();
 

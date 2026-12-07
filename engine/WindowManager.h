@@ -1,6 +1,7 @@
 #pragma once
 
 #include <unordered_map>
+#include <memory>
 
 #include "MathUtil.h"
 #include <SFML/Graphics.hpp>
@@ -34,6 +35,8 @@ public:
 
 private:
     std::shared_ptr<sf::RenderWindow> mWindow;
+    Point2D mWorldCenter{0.0f, 0.0f};
+    float mWorldUnitsPerPixel = 1.0f;
 };
 
 }  // namespace ECSEngine
