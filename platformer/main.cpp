@@ -20,61 +20,94 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
+#include "KeyboardSystem.h"
+#include "MenuSystem.h"
 
 std::string gResourcePath = "../assets/";
+
 #define COMPONENTS                                                                             \
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
-using Engine = ECSEngine::ECSEngine<COMPONENTS>;
-using Scene = ECSEngine::SceneView<COMPONENTS>;
 
-void LoadMap(Scene&, const std::string&, const std::string&) {}
+using Engine = ECSEngine::ECSEngine<COMPONENTS>;
+using EView = ECSEngine::EngineView<COMPONENTS>;
+using SView = ECSEngine::SceneView<COMPONENTS>;
+using ECSEngine::EntityID;
+using ECSEngine::InputComponent;
+using ECSEngine::kContinue;
+using ECSEngine::kExit;
+using ECSEngine::Point2D;
+using ECSEngine::Rect;
+using ECSEngine::tSystemReturn;
+
+// Placeholder gameplay: draws a green box and ends when Esc is pressed.
+// Later this is replaced by the real gameplay systems.
+class EscapeSystem : public ECSEngine::System<COMPONENTS> {
+public:
+    explicit EscapeSystem(EntityID inputEntity) : mInputEntity(inputEntity) {}
+
+    tSystemReturn Run(EView*, SView* scene) override {
+        auto& input = scene->GetEntityManager().GetComponent<InputComponent>(mInputEntity);
+
+        // Esc pressed this frame? (down now, not down last frame)
+        size_t esc = static_cast<size_t>(sf::Keyboard::Scan::Escape);
+        if (input.keydown.test(esc) && !input.lastKeydown.test(esc)) {
+            return kExit;  // finish this scene, the engine pops it, the menu resumes
+        }
+
+        scene->GetWindowManager().DebugDrawRect(Rect{Point2D(100, 100), 200.f, 200.f}, 0, 255, 0);
+        return kContinue;
+    }
+
+    const std::string& GetName() const override {
+        static std::string name("EscapeSystem");
+        return name;
+    }
+
+private:
+    EntityID mInputEntity;
+};
+
+// Called by the menu when Start is chosen: build a gameplay scene and queue it.
+void StartGameplay(EView* engine) {
+    auto scene = engine->MakeScene();
+
+    // Every scene that reads the keyboard needs an entity with an InputComponent
+    auto& em = scene->GetEntityManager();
+    EntityID player = em.CreateEntity("player");
+    em.AddComponent(player, InputComponent{player});
+
+    // Order matters: read the keyboard first, then use it
+    auto& sm = scene->GetSystemManager();
+    sm.AddSystem(std::make_unique<ECSEngine::KeyboardSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<EscapeSystem>(player));
+
+    engine->AddScene(scene);  // starts next frame, on top of the menu
+}
 
 int main(int argc, char* argv[]) {
     if (argc >= 3 && argv[1] == std::string("-path")) {
         gResourcePath = argv[2];
     }
-    std::cout << "Usage: " << argv[0] << " [-path resource_path]\n";
-    std::cout << "Using resource path: " << gResourcePath << "\n";
 
-    // Engine test code
-    Engine engine(1024, 768, "Test Engine");
-    // Create the scene (the engine owns the window, the scene shares it)
-    auto scene = engine.MakeScene();
-    
+    Engine engine(1024, 768, "Platformer");
 
-    // Load sounds
-    auto& snd = engine.GetSoundManager();
-    snd.RegisterSound(gResourcePath + "sfx_gem.ogg", "star"); // collect a star
-    snd.RegisterSound(gResourcePath + "footstep_grass_003.ogg", "land"); // landing
-    snd.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "wall"); // pushing on a wall while falling
-    snd.RegisterSound(gResourcePath + "sfx_jump.ogg", "jump"); // used later in InputSystem
-    snd.RegisterSound(gResourcePath + "laserLarge_000.ogg", "dash");
+    // Build the menu scene
+    auto menu = engine.MakeScene();
+    menu->GetWindowManager().GetWindow()->setFramerateLimit(60);
 
-    // Load maps
+    auto& em = menu->GetEntityManager();
+    EntityID menuInput = em.CreateEntity("menuInput");
+    em.AddComponent(menuInput, InputComponent{menuInput});
 
-    // Place player
+    auto& sm = menu->GetSystemManager();
+    sm.AddSystem(std::make_unique<ECSEngine::KeyboardSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::MenuSystem<COMPONENTS>>(
+        menuInput, gResourcePath + "font.ttf", &StartGameplay));
 
-    // Setup score component
-
-    // Setup Camera
-
-    // Add all systems
-    auto& sm = scene->GetSystemManager();
-    sm.AddSystem(std::make_unique<ECSEngine::KeyboardSystem<COMPONENTS>>()); // read keys first
-    sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>()); // use keys
-    sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
-
-    engine.AddScene(scene); // takes effect at the start of the first frame
-    engine.Run(); // runs until the window is closed or a system returns kExit
+    engine.AddScene(menu);
+    engine.Run();
     return 0;
 }
