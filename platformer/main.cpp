@@ -225,7 +225,7 @@ void StartGameplay(EView* engine) {
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>()); // move the view
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>()); // teammate's drawing
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<DebugDrawSystem>()); // DELETE later
+    //sm.AddSystem(std::make_unique<DebugDrawSystem>()); // DELETE later
     // Pause trigger is ALWAYS last, so the pause snapshot sees a fully drawn frame
     sm.AddSystem(std::make_unique<ECSEngine::PauseTriggerSystem<COMPONENTS>>(player, gResourcePath + "font.ttf"));
 

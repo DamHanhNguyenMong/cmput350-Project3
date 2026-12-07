@@ -2,14 +2,20 @@
 
 #include <bitset>
 #include <unordered_map>
+#include <cmath>
+#include <vector>
+#include <map>
 
 #include "CameraComponent.h"
 #include "EntityManager.h"
 #include "MathUtil.h"
 #include "SpriteManager.h"
 #include "SystemManager.h"
+
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Texture.hpp>
+#include <SFML/Graphics/VertexArray.hpp>
+#include <SFML/Graphics/Shader.hpp>
 
 namespace ECSEngine {
 
@@ -21,7 +27,93 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>*, SceneView<Components...>*) override {
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
+        (void)engine;
+        auto& em = scene->GetEntityManager();
+        auto& sm = scene->GetSpriteManager();
+        auto& wm = scene->GetWindowManager();
+
+        std::map<uint8_t, std::map<sf::Shader*, sf::VertexArray>> parallaxLayers;
+
+        // Go through each entity to check we need to render a sprite for it
+        for (const Entity& entity : em) {
+            EntityID id = entity.GetID();
+            if (!em.IsValid(id)) { continue; }
+            if (!em.template HasComponent<SpriteComponent>(id)) { continue; }
+            if (!em.template HasComponent<LocationComponent>(id)) { continue; }
+
+            // Entity has a valid sprite component, and a location component
+            auto& spriteComponent = em.template GetComponent<SpriteComponent>(id);
+            auto& locationComponent = em.template GetComponent<LocationComponent>(id);
+
+            sf::Sprite sprite = sm.GetSprite(spriteComponent.textureID);
+
+            // Check if needs to be animated
+            if (spriteComponent.animated) {
+                int next = spriteComponent.nextFrame;
+                sprite = sm.GetSprite(spriteComponent.animationFrames[next]);
+                next++;
+                if (next >= int(spriteComponent.animationFrames.size())) {
+                    next = 0;
+                }
+                spriteComponent.nextFrame = next;
+            }
+
+            Point2D location(locationComponent.loc.x + spriteComponent.bounds.topLeft.x,
+                            locationComponent.loc.y + spriteComponent.bounds.topLeft.y);  // if sprite is not in worldspace
+            if (spriteComponent.worldSpace) {
+                // Sprite is in world space, need to convert location and scale
+                location = wm.WorldToWindow(location);
+                float scale = 1.0f / wm.GetWorldScale();
+                sprite.setScale({scale, scale});
+            }
+            location.x = std::round(location.x);
+            location.y = std::round(location.y);
+            sprite.setPosition({location.x, location.y});
+            
+            auto &vertArr = parallaxLayers[spriteComponent.layer][spriteComponent.shader];  // inserts new key when needed
+            vertArr.setPrimitiveType(sf::PrimitiveType::Triangles);
+            sf::FloatRect local = sprite.getLocalBounds();
+            sf::IntRect tex = sprite.getTextureRect();
+            const sf::Transform &transform = sprite.getTransform();
+
+            // Corners of the sprite on screen
+            sf::Vector2f corners[4] = {
+                transform.transformPoint({0,0}),  // top left
+                transform.transformPoint({local.size.x, 0}),  // top right
+                transform.transformPoint({local.size.x, local.size.y}),  // bottom right
+                transform.transformPoint({0, local.size.y})  // bottom left
+            };
+
+            // Same corners mapped to the sprite sheet
+            float left = tex.position.x;
+            float right = left + tex.size.x;
+            float top = tex.position.y;
+            float bottom = top + tex.size.y;
+            sf::Vector2f texCorners[4] = {{left, top}, {right, top}, {right, bottom}, {left, bottom}};
+
+            // Sprite is made from 2 traingles (tl, tr, br) and (tl, br, bl)
+            vertArr.append(sf::Vertex{corners[0], sf::Color::White, texCorners[0]});  // tl
+            vertArr.append(sf::Vertex{corners[1], sf::Color::White, texCorners[1]});  // tr
+            vertArr.append(sf::Vertex{corners[2], sf::Color::White, texCorners[2]});  // br 
+            vertArr.append(sf::Vertex{corners[0], sf::Color::White, texCorners[0]});  // tl
+            vertArr.append(sf::Vertex{corners[2], sf::Color::White, texCorners[2]});  // br
+            vertArr.append(sf::Vertex{corners[3], sf::Color::White, texCorners[3]});  // bl
+        }
+
+        // Go through parallax layers and draw
+        for (auto it = parallaxLayers.rbegin(); it != parallaxLayers.rend(); ++it) {
+            for (auto &[shader, vertArr] : it->second) {
+                sf::RenderStates states;
+                states.texture = &sm.GetTexture();
+                states.shader = shader;
+                if (shader) {
+                    shader->setUniform("texture", sf::Shader::CurrentTexture);
+                }
+                wm.GetWindow()->draw(vertArr, states);
+            }
+        }
+        
         return kContinue;
     }
 };

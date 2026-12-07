@@ -78,7 +78,8 @@ public:
             mEntityComponentIndices.push_back(indices);
         }
 
-        return id; }
+        return id; 
+    }
 
     void RemoveEntity(EntityID entity) {
         // Check if the enity exists and valid
