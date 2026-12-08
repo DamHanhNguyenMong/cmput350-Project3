@@ -128,7 +128,7 @@ public:
 
         // Draw particles
         for (auto& particle : pm.GetParticles()) {
-            Point2D s = wm.WorldToWindow(particle.position, particle.layer);  // s = size
+            Point2D s = wm.WorldToWindow(particle.position, particle.layer);  // s = side
             sf::Vector2f corners[4] = {{s.x, s.y}, {s.x + size, s.y}, {s.x + size, s.y + size}, {s.x, s.y + size}};
 
             auto alpha = static_cast<std::uint8_t>(255 * particle.life / particle.maxLife);

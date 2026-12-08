@@ -25,6 +25,7 @@ public:
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         (void)engine;
         auto& em = scene->GetEntityManager();
+        auto& pm = scene->GetParticleManager();
         auto& spawnStorage = em.template GetComponentStorage<SpawnComponent>();
         // Store requests first because creating entities can resize storage
         // since adding a component during iteration can invalidate iterators, 
@@ -100,6 +101,9 @@ public:
             collision.previousLocation = request.location;
 
             em.AddComponent(starID, collision);
+
+            Point2D centre(request.location.x + 32.0f, request.location.y + 32.0f);
+            pm.Burst(centre, 8);
         }
         return kContinue; 
     }

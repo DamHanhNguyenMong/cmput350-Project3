@@ -274,7 +274,7 @@ void StartGameplay(EView* engine) {
 
     auto& pm = scene->GetParticleManager();
     auto& spm = scene->GetSpriteManager();
-    pm.textureID = spm.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", Rect{{32, 96}, 8, 8});
+    pm.textureID = spm.RegisterTexture(gResourcePath + "dot.png", Rect{{0, 0}, 8, 8});
 
     engine->AddScene(scene);  // starts next frame, on top of the menu
 }

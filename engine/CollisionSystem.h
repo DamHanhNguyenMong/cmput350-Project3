@@ -108,10 +108,7 @@ public:
                         collisionA.previousLocation = locationA.loc;
                         movementA.velocity = Point2D(0.0f, 0.0f);
                         break;  // stop checking this entity this frame, since it has moved
-                    }
-                    if (!aIsPlayer) {  // Star
-                        scene->GetParticleManager().Burst(entityManager.template GetComponent<LocationComponent>(entityA).loc, 8);  // burst effect
-                    }
+                    }        
                     ResolveCollision(locationA, movementA, collisionA, collisionB, locationB.loc, aIsPlayer ? 0.0f : kStarBounce);
                     continue;
                 }
@@ -126,8 +123,16 @@ public:
                     if (!entityManager.template HasComponent<LocationComponent>(entityB) || !entityManager.template HasComponent<MovementComponent>(entityB)) {
                         continue;
                     }
+                    auto& boxA = collisionA.collisionBox;
+                    auto& boxB = collisionB.collisionBox;
+                    Point2D centreA(locationA.loc.x + boxA.topLeft.x + (boxA.width / 2.0f),
+                                    locationA.loc.y + boxA.topLeft.y + (boxA.height / 2.0f));
+                    Point2D centreB(locationB.loc.x + boxB.topLeft.x + (boxB.width / 2.0f),
+                                    locationB.loc.y + boxB.topLeft.y + (boxB.height / 2.0f));
+                    Point2D contact((centreA.x + centreB.x) / 2.0f, (centreA.y + centreB.y) / 2.0f);
+
                     auto& movementB = entityManager.template GetComponent<MovementComponent>(entityB);
-                    scene->GetParticleManager().Burst(entityManager.template GetComponent<LocationComponent>(entityB).loc, 8);  // burst effect
+                    scene->GetParticleManager().Burst(contact, 8);  // burst effect
                     ResolveStarStar(locationA, movementA, collisionA, locationB, movementB, collisionB);
                 }
             }
