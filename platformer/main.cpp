@@ -104,22 +104,26 @@ EntityID AddPlayer(SView* scene, const Point2D& start) {
 
     // Sprite: one 128x128 frame from the characters sheet
     SpriteComponent sprite{};
-    sprite.textureID = spm.RegisterTexture(gResourcePath + "spritesheet-characters-default.png",
-                                           Rect{{0, 5 * 128}, 128, 128});
+    sprite.textureID = spm.RegisterTexture(gResourcePath + "squirrel/Idle.png",
+                                           Rect{{0, 0}, 192, 192});
     // Load Animations
     sprite.animationFrames.push_back(sprite.textureID);
-    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "spritesheet-characters-default.png", 
-                                    Rect{{0, 0}, 128, 128}));  // Frame 2
-    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "spritesheet-characters-default.png",
-                                    Rect{{0, 128}, 128, 128}));
-    sprite.bounds = Rect{{0, 0}, 128, 128};
+    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "squirrel/WalkRun.png", 
+                                    Rect{{0, 0}, 192, 192}));  // Frame 2
+    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "squirrel/WalkRun.png",
+                                    Rect{{192, 0}, 192, 192}));
+    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "squirrel/WalkRun.png",
+                                    Rect{{384, 0}, 192, 192}));
+    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "squirrel/WalkRun.png",
+                                    Rect{{576, 0}, 192, 192}));
+    sprite.bounds = Rect{{-32, -52}, 192, 192};
     sprite.worldSpace = true;
     sprite.animated = true;
     em.AddComponent(id, sprite);
 
     // Collision box: slimmer than the sprite so it fits between the walls
     CollisionComponent collision{};
-    collision.collisionBox = Rect{{32, 24}, 64, 104};
+    collision.collisionBox = Rect{{32, 20}, 64, 72};
     collision.previousLocation = start;
     em.AddComponent(id, collision);
     return id;
