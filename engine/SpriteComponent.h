@@ -19,11 +19,13 @@ public:
     SpriteID textureID;  // this is the default texture
     Rect bounds;
     bool worldSpace;  // If false, this sprite is drawn in screen space instead of world space
-    uint8_t layer;
+    uint8_t layer = 128;
     sf::Shader *shader = nullptr;  // owned by ShaderManager
     bool animated = false;
     std::vector<SpriteID> animationFrames;
     int nextFrame = 0;
+    int frameCount = 0;
+    int maxFrame = 10;
 private:
 };
 

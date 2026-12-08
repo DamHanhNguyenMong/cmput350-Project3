@@ -51,10 +51,16 @@ public:
             // Check if needs to be animated
             if (spriteComponent.animated) {
                 int next = spriteComponent.nextFrame;
+                int max = spriteComponent.maxFrame;
+
                 sprite = sm.GetSprite(spriteComponent.animationFrames[next]);
-                next++;
-                if (next >= int(spriteComponent.animationFrames.size())) {
-                    next = 0;
+                ++spriteComponent.frameCount;
+                if (spriteComponent.frameCount > max) {
+                    spriteComponent.frameCount = 0;
+                    next++;
+                    if (next >= int(spriteComponent.animationFrames.size())) {
+                        next = 0;
+                    }
                 }
                 spriteComponent.nextFrame = next;
             }
@@ -63,7 +69,7 @@ public:
                             locationComponent.loc.y + spriteComponent.bounds.topLeft.y);  // if sprite is not in worldspace
             if (spriteComponent.worldSpace) {
                 // Sprite is in world space, need to convert location and scale
-                location = wm.WorldToWindow(location);
+                location = wm.WorldToWindow(location, spriteComponent.layer);
                 float scale = 1.0f / wm.GetWorldScale();
                 sprite.setScale({scale, scale});
             }

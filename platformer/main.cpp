@@ -105,8 +105,15 @@ EntityID AddPlayer(SView* scene, const Point2D& start) {
     SpriteComponent sprite{};
     sprite.textureID = spm.RegisterTexture(gResourcePath + "spritesheet-characters-default.png",
                                            Rect{{0, 5 * 128}, 128, 128});
+    // Load Animations
+    sprite.animationFrames.push_back(sprite.textureID);
+    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "spritesheet-characters-default.png", 
+                                    Rect{{0, 0}, 128, 128}));  // Frame 2
+    sprite.animationFrames.push_back(spm.RegisterTexture(gResourcePath + "spritesheet-characters-default.png",
+                                    Rect{{0, 128}, 128, 128}));
     sprite.bounds = Rect{{0, 0}, 128, 128};
     sprite.worldSpace = true;
+    sprite.animated = true;
     em.AddComponent(id, sprite);
 
     // Collision box: slimmer than the sprite so it fits between the walls
@@ -188,8 +195,8 @@ void AddCamera(SView* scene, EntityID player, const Point2D& playerStart) {
     CameraComponent camera{};
     camera.position = {playerStart.x, height / 2.0f};
     camera.worldUnitsPerPixel = 1.0f;
-    camera.hardExclusion = Rect{{width * 0.1f, 0.0f}, width * 0.8f, height};  // 0.1W to 0.9W
-    camera.softExclusion = Rect{{width * 0.3f, 0.0f}, width * 0.4f, height};  // 0.3W to 0.7W
+    camera.hardExclusion = Rect{{width * 0.2f, 0.0f}, width * 0.5f, height};  // 0.2W to 0.7W
+    camera.softExclusion = Rect{{width * 0.3f, 0.0f}, width * 0.2f, height};  // 0.3W to 0.5W
     camera.speed = 0.1f;
 
     EntityID cameraID = em.CreateEntity("Camera");
@@ -203,13 +210,13 @@ void StartGameplay(EView* engine) {
     SView* s = scene.get();
 
     // 1: the world (throws "Cant open map:..." if the path is wrong)
-    ECSEngine::LoadMap(*s, gResourcePath, "sky.map");
-    ECSEngine::LoadMap(*s, gResourcePath, "world.map");
+    ECSEngine::LoadMap(*s, gResourcePath, "newsky.map", 200);
+    ECSEngine::LoadMap(*s, gResourcePath, "tree.map");
 
     // everything else that lives in the world
     Point2D playerStart(800.0f, 560.0f);
     EntityID player = AddPlayer(s, playerStart);
-    AddBonusStar(s);
+    //AddBonusStar(s);
     AddScore(s);
     AddCamera(s, player, playerStart);
 

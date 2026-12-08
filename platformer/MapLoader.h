@@ -15,7 +15,7 @@
 
 namespace ECSEngine {
 template <typename... Components>
-void LoadMap(SceneView<Components...>& scene, const std::string& path, const std::string& file) {
+void LoadMap(SceneView<Components...>& scene, const std::string& path, const std::string& file, uint8_t layer = 128) {
     // open the file
     std::ifstream in(path + file);
     if (!in) {
@@ -87,12 +87,11 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
             LocationComponent location{{ox + (col * tw), oy + (row * th)}};
             em.AddComponent(id, location);
 
-            // Sprite. "{}" zeroes every field, so anything your teammate adds
-            // later (layer, shader, animation) starts at a safe default
             SpriteComponent sprite{};
             sprite.textureID = tile.sprite;
             sprite.bounds = tile.draw;
             sprite.worldSpace = true;
+            sprite.layer = layer;
             em.AddComponent(id, sprite);
 
             // Collision: gameplay tiles are solid, except 'S' (the star spawner)
@@ -115,6 +114,19 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
                 spawn.timeToNextSpawn = 0; // spawn immediately
                 spawn.timeBetweenSpawns = 120; // 2 seconds at 60 fps
                 spawn.totalSpawns = 10;
+                em.AddComponent(id, spawn);
+            }
+
+            // Single star: a spawner that fires once, right away
+            if (line[col] == '*') {
+                SpawnComponent spawn;
+                spawn.entityID = id;
+                spawn.spawnType = "Star";
+                spawn.spawnTextureID = spm.RegisterTexture(
+                    path + "spritesheet-tiles-default.png", Rect{{640, 320}, 64, 64});
+                spawn.timeToNextSpawn = 0;
+                spawn.timeBetweenSpawns = 0;
+                spawn.totalSpawns = 1;
                 em.AddComponent(id, spawn);
             }
         }

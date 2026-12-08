@@ -133,4 +133,17 @@ float WindowManager::WorldToWindow(float x) const {
     return (x - mWorldCenter.x) / mWorldUnitsPerPixel + GetWindowBounds().width / 2.0f;
 }
 
+float WindowManager::ParallaxFactor(int layer) {
+    return std::pow(1.03f, 128 - layer);  // taken from the slides, may change later
+}
+
+Point2D WindowManager::WorldToWindow(const Point2D& pt, int layer) const {
+    // World to window including layer for parallax
+    Rect bounds = GetWindowBounds();
+    float factor = ParallaxFactor(layer);
+    float screenX = (pt.x - mWorldCenter.x * factor) / mWorldUnitsPerPixel + bounds.width / 2.0f;
+    float screenY = (pt.y - mWorldCenter.y) / mWorldUnitsPerPixel + bounds.height / 2.0f;
+    return Point2D(screenX, screenY);
+}
+
 }  // namespace ECSEngine

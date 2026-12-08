@@ -33,6 +33,8 @@ public:
     void DebugDrawRect(const Rect& r, int red, int green, int blue, int alpha = 255);
     void DebugFrameRect(const Rect& r, int red, int green, int blue, int alpha = 255);
 
+    static float ParallaxFactor(int layer);
+    Point2D WorldToWindow(const Point2D& pt, int layer) const;
 private:
     std::shared_ptr<sf::RenderWindow> mWindow;
     Point2D mWorldCenter{0.0f, 0.0f};
