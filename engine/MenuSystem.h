@@ -77,7 +77,7 @@ private:
         window->setView(window->getDefaultView());
 
         // Title
-        sf::Text title(mFont, "PLATFORMER", 72);
+        sf::Text title(mFont, "ACORN HUNT", 72);
         title.setPosition({100.f, 100.f});
         window->draw(title);
 
