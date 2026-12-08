@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <bitset>
 #include <unordered_map>
 #include <cmath>
@@ -27,11 +28,14 @@ public:
         return name;
     }
 
+    float dt = 1.0f / 60.0f;
+
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         (void)engine;
         auto& em = scene->GetEntityManager();
         auto& sm = scene->GetSpriteManager();
         auto& wm = scene->GetWindowManager();
+        auto& pm = scene->GetParticleManager();
 
         std::map<uint8_t, std::map<sf::Shader*, sf::VertexArray>> parallaxLayers;
 
@@ -67,7 +71,7 @@ public:
 
             // Handle the sprite's shader if it has one
             if (spriteComponent.shader) {
-                spriteComponent.shaderTime = std::max(0.0f, spriteComponent.shaderTime - (1.0f/60.0f));  // using 1/60 as change in time
+                spriteComponent.shaderTime = std::max(0.0f, spriteComponent.shaderTime - dt);  // using 1/60 as change in time
                 spriteComponent.shader->setUniform("glow", spriteComponent.shaderTime / 0.5f);
             }
 
@@ -111,6 +115,31 @@ public:
             vertArr.append(sf::Vertex{corners[0], sf::Color::White, texCorners[0]});  // tl
             vertArr.append(sf::Vertex{corners[2], sf::Color::White, texCorners[2]});  // br
             vertArr.append(sf::Vertex{corners[3], sf::Color::White, texCorners[3]});  // bl
+        }
+
+        pm.Update(dt);
+        sf::IntRect tex = sm.GetSprite(pm.textureID).getTextureRect();
+        float left = tex.position.x;
+        float right = left + tex.size.x;
+        float top = tex.position.y;
+        float bottom = top + tex.size.y;
+        sf::Vector2f texCorners[4] = {{left, top}, {right, top}, {right, bottom}, {left, bottom}};
+        float size = 6.0f / wm.GetWorldScale();
+
+        // Draw particles
+        for (auto& particle : pm.GetParticles()) {
+            Point2D s = wm.WorldToWindow(particle.position, particle.layer);  // s = size
+            sf::Vector2f corners[4] = {{s.x, s.y}, {s.x + size, s.y}, {s.x + size, s.y + size}, {s.x, s.y + size}};
+
+            auto alpha = static_cast<std::uint8_t>(255 * particle.life / particle.maxLife);
+            sf::Color color(255, 230, 120, alpha);  // yellow tint, fades over time
+
+            auto& vertArr = parallaxLayers[particle.layer][nullptr];
+            vertArr.setPrimitiveType(sf::PrimitiveType::Triangles);
+            int order[6] = {0, 1, 2, 0, 2, 3};  // same two triangles as sprites
+            for (int i : order) {
+                vertArr.append(sf::Vertex{corners[i], color, texCorners[i]});
+            }
         }
 
         // Go through parallax layers and draw

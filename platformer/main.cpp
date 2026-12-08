@@ -25,6 +25,7 @@
 #include "MenuSystem.h"
 #include "MovementComponent.h"
 #include "MovementSystem.h"
+#include "ParticleManager.h"
 #include "PauseSystem.h"
 #include "RespawnComponent.h"
 #include "ScoreComponent.h"
@@ -270,6 +271,10 @@ void StartGameplay(EView* engine) {
     sm.AddSystem(std::make_unique<ECSEngine::WinTriggerSystem<COMPONENTS>>( player, scoreID, goal, starsRequired, gResourcePath + "font.ttf"));
     // Pause trigger is ALWAYS last, so the pause snapshot sees a fully drawn frame
     sm.AddSystem(std::make_unique<ECSEngine::PauseTriggerSystem<COMPONENTS>>(player, gResourcePath + "font.ttf"));
+
+    auto& pm = scene->GetParticleManager();
+    auto& spm = scene->GetSpriteManager();
+    pm.textureID = spm.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", Rect{{32, 96}, 8, 8});
 
     engine->AddScene(scene);  // starts next frame, on top of the menu
 }

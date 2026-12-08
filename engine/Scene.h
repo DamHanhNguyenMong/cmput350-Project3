@@ -5,6 +5,7 @@
 #include "SystemManager.h"
 #include "SpriteManager.h"
 #include "ShaderManager.h"
+#include "ParticleManager.h"
 
 namespace ECSEngine {
 
@@ -26,6 +27,7 @@ public:
     virtual SystemManager<Components...>& GetSystemManager() = 0;
     virtual SpriteManager& GetSpriteManager() = 0;
     virtual ShaderManager& GetShaderManager() = 0;
+    virtual ParticleManager& GetParticleManager() = 0;
 
     virtual tSceneReturn DoOneFrame(EngineView<Components...>* engine) = 0;
 };
@@ -54,6 +56,7 @@ public:
         return kSceneContinue;
     }
     ShaderManager& GetShaderManager() override { return mShaderManager; }
+    ParticleManager& GetParticleManager() override { return mParticleManager; }
 private:
 	friend class ECSEngine<Components...>;
     explicit ECSScene(WindowManager& windowManager)
@@ -64,6 +67,7 @@ private:
     SystemManager<Components...> mSystemManager;
     SpriteManager mSpriteManager;
     ShaderManager mShaderManager;
+    ParticleManager mParticleManager;
 };
 
 
