@@ -94,6 +94,8 @@ public:
 EntityID AddPlayer(SView* scene, const Point2D& start) {
     auto& em = scene->GetEntityManager();
     auto& spm = scene->GetSpriteManager();
+    auto& shm = scene->GetShaderManager();
+    shm.RegisterShader(gResourcePath + "shaders/collect.frag", "collect");
 
     EntityID id = em.CreateEntity("Player");
     em.AddComponent(id, LocationComponent{start});
@@ -119,6 +121,12 @@ EntityID AddPlayer(SView* scene, const Point2D& start) {
     sprite.bounds = Rect{{-32, -52}, 192, 192};
     sprite.worldSpace = true;
     sprite.animated = true;
+
+    sf::Shader* playerShader = shm.GetShader("collect");  // purple glow shader
+    playerShader->setUniform("texture", sf::Shader::CurrentTexture);
+    playerShader->setUniform("glow", 0.0f);
+    sprite.shader = playerShader;
+
     em.AddComponent(id, sprite);
 
     // Collision box: slimmer than the sprite so it fits between the walls

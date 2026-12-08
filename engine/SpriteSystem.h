@@ -65,6 +65,12 @@ public:
                 spriteComponent.nextFrame = next;
             }
 
+            // Handle the sprite's shader if it has one
+            if (spriteComponent.shader) {
+                spriteComponent.shaderTime = std::max(0.0f, spriteComponent.shaderTime - (1.0f/60.0f));  // using 1/60 as change in time
+                spriteComponent.shader->setUniform("glow", spriteComponent.shaderTime / 0.5f);
+            }
+
             Point2D location(locationComponent.loc.x + spriteComponent.bounds.topLeft.x,
                             locationComponent.loc.y + spriteComponent.bounds.topLeft.y);  // if sprite is not in worldspace
             if (spriteComponent.worldSpace) {

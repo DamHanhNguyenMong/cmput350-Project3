@@ -115,6 +115,8 @@ public:
                 // Dynamic vs dynamic
                 bool bIsPlayer = entityManager.template HasComponent<InputComponent>(entityB);
                 if (aIsPlayer && !bIsPlayer) {
+                    // Add purple flash to player to indicate they picked up a star
+                    entityManager.template GetComponent<SpriteComponent>(entityA).shaderTime = 0.5f;  // Set shader timer
                     collected.push_back(entityB);   // player touched a star
                 }
                 else if (!aIsPlayer && !bIsPlayer && entityB > entityA) {   // star vs star, each pair once

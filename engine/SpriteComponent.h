@@ -26,6 +26,7 @@ public:
     int nextFrame = 0;
     int frameCount = 0;
     int maxFrame = 10;
+    float shaderTime = 0.0f;  // For tracking shaders that fade
 private:
 };
 
