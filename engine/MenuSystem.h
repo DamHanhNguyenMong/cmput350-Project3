@@ -32,8 +32,8 @@ public:
         if (!mAcorn.loadFromFile(resourcePath + "ACORN.png")) {
             throw std::runtime_error("Could not load: " + resourcePath + "ACORN.png");
         }
-        if (!mSquirrel.loadFromFile(resourcePath + "squirrel/idle.png")) {
-            throw std::runtime_error("Could not load: " + resourcePath + "squirrel/idle.png");
+        if (!mSquirrel.loadFromFile(resourcePath + "squirrel/Idle.png")) {
+            throw std::runtime_error("Could not load: " + resourcePath + "squirrel/Idle.png");
         }
         mOptions[0] = "START";
         mOptions[1] = "QUIT";
