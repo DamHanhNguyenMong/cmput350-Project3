@@ -25,7 +25,7 @@ namespace ECSEngine {
                     float angle = (std::rand() % 360) * 3.14159f / 180.0f;  // random angle converted to radians
                     float speed = 60.0f + std::rand() % 120;  // random speed so each particle moves differently
                     // particle starting at point pt with calculared velocity, and 0.4 seconds of time + maxTime
-                    mParticles.push_back({pt, {std::cos(angle) * speed, std::sin(angle) * speed}, 0.4f, 0.4f});
+                    mParticles.push_back({pt, {std::cos(angle) * speed, std::sin(angle) * speed}, 0.7f, 0.7f});
                 }
             };
 
