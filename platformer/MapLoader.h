@@ -110,7 +110,7 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
                 spawn.entityID = id;
                 spawn.spawnType = "Star";
                 spawn.spawnTextureID = spm.RegisterTexture(
-                    path + "spritesheet-tiles-default.png", Rect{{640, 320}, 64, 64});
+                    path + "ACORN.png", Rect{{0, 0}, 64, 64});
                 spawn.timeToNextSpawn = 0; // spawn immediately
                 spawn.timeBetweenSpawns = 120; // 2 seconds at 60 fps
                 spawn.totalSpawns = 10;
@@ -123,7 +123,7 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
                 spawn.entityID = id;
                 spawn.spawnType = "Star";
                 spawn.spawnTextureID = spm.RegisterTexture(
-                    path + "spritesheet-tiles-default.png", Rect{{640, 320}, 64, 64});
+                    path + "ACORN.png", Rect{{0, 0}, 64, 64});
                 spawn.timeToNextSpawn = 0;
                 spawn.timeBetweenSpawns = 0;
                 spawn.totalSpawns = 1;

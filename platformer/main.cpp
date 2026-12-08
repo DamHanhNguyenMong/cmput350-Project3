@@ -139,8 +139,8 @@ void AddBonusStar(SView* scene) {
     em.AddComponent(id, MovementComponent{});  // zero velocity, no gravity: floats in place
 
     SpriteComponent sprite{};
-    sprite.textureID = spm.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png",
-                                           Rect{{640, 320}, 64, 64});
+    sprite.textureID = spm.RegisterTexture(gResourcePath + "ACORN.png", Rect{{0, 0}, 64, 64});
+                                           
     sprite.bounds = Rect{{0, 0}, 64, 64};
     sprite.worldSpace = true;
     em.AddComponent(id, sprite);
