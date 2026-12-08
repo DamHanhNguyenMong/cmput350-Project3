@@ -11,9 +11,9 @@
 #include "InputComponent.h"
 #include "KeyboardSystem.h"
 #include "LocationComponent.h"
-#include "PauseSystem.h" // for JustPressed()
 #include "ScoreComponent.h"
 #include "SystemManager.h"
+#include "UIHelper.h"
 
 // Win condition: the player must be standing in the goal zone AND the score must have reached the number of stars in the level
 // WinTriggerSystem: in the GAMEPLAY scene. Checks the win condition
@@ -29,16 +29,21 @@ namespace ECSEngine {
 template <typename... Components>
 class FinishSystem : public System<Components...> {
 public:
-    FinishSystem(EntityID inputEntity, const std::string& fontPath, std::shared_ptr<sf::RenderWindow> window, bool* quitToMenu)
-        : mInputEntity(inputEntity), mQuitToMenu(quitToMenu) {
-        if (!mFont.openFromFile(fontPath)) {
-            throw std::runtime_error("Could not load font: " + fontPath);
+    FinishSystem(EntityID inputEntity, const std::string& resourcePath, std::shared_ptr<sf::RenderWindow> window, bool* quitToMenu)
+        : mInputEntity(inputEntity), mQuitToMenu(quitToMenu), mButtons(1), mFrame(0) {
+        if (!mFont.openFromFile(resourcePath + "font.ttf")) {
+            throw std::runtime_error("Could not load font: " + resourcePath + "font.ttf");
+        }
+        if (!mAcorn.loadFromFile(resourcePath + "ACORN.png")) {
+            throw std::runtime_error("Could not load: " + resourcePath + "ACORN.png");
         }
         // Snapshot of the last gameplay frame (same trick as the pause scene)
         if (!mSnapshot.resize(window->getSize())) {
             throw std::runtime_error("Could not create finish snapshot texture");
         }
         mSnapshot.update(*window);
+
+        MakeConfetti(sf::Vector2f(window->getSize()));
     }
 
     const std::string& GetName() const override {
@@ -48,43 +53,101 @@ public:
 
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         (void)engine;
-        auto& entityManager = scene->GetEntityManager();
-        InputComponent& input = entityManager.template GetComponent<InputComponent>(mInputEntity);
-
-        // Enter: tell gameplay to leave too, then finish this scene
-        if (JustPressed(input, sf::Keyboard::Scan::Enter)) {
-            *mQuitToMenu = true;
-            return kExit;
-        }
-
-        // Draw: frozen game, dark layer, text
         auto window = scene->GetWindowManager().GetWindow();
         window->setView(window->getDefaultView());
 
-        sf::Sprite frozenGame(mSnapshot);
-        window->draw(frozenGame);
+        auto& entityManager = scene->GetEntityManager();
+        InputComponent& input = entityManager.template GetComponent<InputComponent>(mInputEntity);
 
-        sf::RectangleShape dim(sf::Vector2f(window->getSize()));
-        dim.setFillColor(sf::Color(0, 0, 0, 150));
-        window->draw(dim);
+        sf::FloatRect button = ButtonRect(*window);
+        if (mButtons.Update(*window, input, &button) == 0) {
+            *mQuitToMenu = true;  // tell gameplay to leave too
+            return kExit;
+        }
 
-        sf::Text title(mFont, "YOU WIN!", 72);
-        title.setPosition({100.f, 200.f});
-        title.setFillColor(sf::Color::Yellow);
-        window->draw(title);
-
-        sf::Text prompt(mFont, "Press Enter to return to the menu", 32);
-        prompt.setPosition({100.f, 330.f});
-        window->draw(prompt);
-
+        Draw(*window, button);
         return kContinue;
     }
 
 private:
+    static constexpr float kPanelWidth = 560.f;
+    static constexpr float kPanelHeight = 360.f;
+    static constexpr float kButtonWidth = 360.f;
+    static constexpr float kButtonHeight = 72.f;
+    static constexpr int kConfettiCount = 160;
+
+    static float PanelTop(const sf::RenderWindow& window) {
+        return (window.getSize().y - kPanelHeight) / 2.f;
+    }
+    static sf::FloatRect ButtonRect(const sf::RenderWindow& window) {
+        float centerX = window.getSize().x / 2.f;
+        return sf::FloatRect({centerX - kButtonWidth / 2.f, PanelTop(window) + 215.f}, {kButtonWidth, kButtonHeight});
+    }
+
+    // Little colored paper pieces scattered over the screen. Built once with a
+    // fixed seed, so they stay still and look the same every time.
+    void MakeConfetti(sf::Vector2f area) {
+        const sf::Color colors[] = {Ui::kGold, sf::Color(230, 70, 60), sf::Color(90, 190, 90),
+            sf::Color(80, 160, 230), sf::Color(240, 120, 180), Ui::kCream};
+        std::mt19937 rng(2024);
+        std::uniform_real_distribution<float> x(0.f, area.x), y(0.f, area.y);
+        std::uniform_real_distribution<float> w(6.f, 14.f), h(3.f, 7.f), angle(0.f, 360.f);
+        std::uniform_int_distribution<int> pick(0, 5);
+
+        for (int i = 0; i < kConfettiCount; ++i) {
+            sf::RectangleShape piece({w(rng), h(rng)});
+            piece.setOrigin(piece.getSize() / 2.f);
+            piece.setPosition({x(rng), y(rng)});
+            piece.setRotation(sf::degrees(angle(rng)));
+            piece.setFillColor(colors[pick(rng)]);
+            mConfetti.push_back(piece);
+        }
+    }
+
+    void Draw(sf::RenderWindow& window, const sf::FloatRect& button) {
+        float centerX = window.getSize().x / 2.f;
+        float top = PanelTop(window);
+
+        // Frozen game + dark layer, then confetti on top of it
+        Ui::DrawFrozenBackground(window, mSnapshot);
+        for (const auto& piece : mConfetti) {
+            window.draw(piece);
+        }
+
+        // Wooden sign
+        Ui::DrawWoodPanel(window, sf::FloatRect({centerX - kPanelWidth / 2.f, top}, {kPanelWidth, kPanelHeight}));
+        // Red ribbon across the top of the sign, wider than the sign
+        float ribbonWidth = kPanelWidth + 80.f;
+        sf::RectangleShape ribbon({ribbonWidth, 110.f});
+        ribbon.setPosition({centerX - ribbonWidth / 2.f, top + 20.f});
+        ribbon.setFillColor(sf::Color(190, 55, 45));
+        ribbon.setOutlineColor(Ui::kGold);
+        ribbon.setOutlineThickness(5.f);
+        window.draw(ribbon);
+
+        // "YOU WIN!" on the ribbon, with a big acorn on each side
+        float titleY = top + 72.f;
+        float titleWidth = Ui::DrawCenteredText(window, mFont, "YOU WIN!", 88, {centerX, titleY}, Ui::kGold, Ui::kTitleOutline, 8.f);
+        Ui::DrawAcorn(window, mAcorn, {centerX - titleWidth / 2.f - 55.f, titleY}, 70.f);
+        Ui::DrawAcorn(window, mAcorn, {centerX + titleWidth / 2.f + 55.f, titleY}, 70.f);
+
+        Ui::DrawCenteredText(window, mFont, "You found every acorn!", 30, {centerX, top + 170.f}, Ui::kCream);
+
+        // The single button, always highlighted
+        float wiggle = std::sin(mFrame * 0.12f) * 5.f;
+        Ui::DrawWoodButton(window, mFont, mAcorn, button, "BACK TO MENU", 36, true, wiggle);
+
+        Ui::DrawCenteredText(window, mFont, "Press Enter or click", 20, {centerX, top + kPanelHeight - 32.f}, Ui::kCream);
+    }
+
     EntityID mInputEntity;
     bool* mQuitToMenu;
+    Ui::ButtonList mButtons;
+    int mFrame;
     sf::Font mFont;
+    sf::Texture mAcorn;
     sf::Texture mSnapshot;
+    std::vector<sf::RectangleShape> mConfetti;
 };
 
 // PushFinishScene: build the finish scene and queue it
@@ -111,11 +174,13 @@ class WinTriggerSystem : public System<Components...> {
 public:
     // goal: rectangle in WORLD coordinates; touching it counts as "reached"
     // starsRequired: score needed to win (total stars in the level)
-    WinTriggerSystem(EntityID player, EntityID scoreEntity, const Rect& goal, int starsRequired, const std::string& fontPath)
-        : mPlayer(player), mScoreEntity(scoreEntity), mGoal(goal),
-          mStarsRequired(starsRequired), mFontPath(fontPath), mQuitToMenu(false) {
-        if (!mFont.openFromFile(fontPath)) {
-            throw std::runtime_error("Could not load font: " + fontPath);
+    WinTriggerSystem(EntityID player, EntityID scoreEntity, const Rect& goal, int acornsRequired, const std::string& resourcePath)
+        : mPlayer(player), mScoreEntity(scoreEntity), mGoal(goal), mAcornsRequired(acornsRequired), mResourcePath(resourcePath), mQuitToMenu(false) {
+        if (!mFont.openFromFile(resourcePath + "font.ttf")) {
+            throw std::runtime_error("Could not load font: " + resourcePath + "font.ttf");
+        }
+        if (!mAcorn.loadFromFile(resourcePath + "ACORN.png")) {
+            throw std::runtime_error("Could not load: " + resourcePath + "ACORN.png");
         }
     }
 
@@ -123,14 +188,11 @@ public:
         static std::string name("WinTriggerSystem");
         return name;
     }
-
-    tSystemReturn Run(EngineView<Components...>* engine,
-                      SceneView<Components...>* scene) override {
+    tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
         // 1. the finish scene asked us to leave -> finish gameplay too
         if (mQuitToMenu) {
             return kExit;
         }
-
         auto& em = scene->GetEntityManager();
 
         // 2. where is the player in the world?
@@ -143,30 +205,34 @@ public:
             return kContinue;
         }
 
-        // 4. at the goal. Have we collected every star?
+        // 4. at the goal. Have we collected every acorn?
         int score = em.template GetComponent<ScoreComponent>(mScoreEntity).score;
-        if (score >= mStarsRequired) {
-            PushFinishScene<Components...>(engine, scene, mFontPath, &mQuitToMenu);
+        if (score >= mAcornsRequired) {
+            PushFinishScene<Components...>(engine, scene, mResourcePath, &mQuitToMenu);
         } else {
-            DrawHint(scene, score);  // not finished yet
+            DrawBanner(scene, score);
         }
         return kContinue;
     }
 
 private:
-    // On-screen message while standing in the goal without all the stars
-    void DrawHint(SceneView<Components...>* scene, int score) {
+    // Wooden banner at the top of the screen while standing in the goal without all the acorns
+    void DrawBanner(SceneView<Components...>* scene, int score) {
         auto window = scene->GetWindowManager().GetWindow();
-        // The camera has moved the view. Switch to the plain view so the
-        // text sits at a fixed spot on screen, then put the camera view back.
+        // The camera has moved the view. Switch to the plain view so the banner
+        // sits at a fixed spot on screen, then put the camera view back.
         sf::View cameraView = window->getView();
         window->setView(window->getDefaultView());
 
-        std::string message = "Collect all the stars first! (" + std::to_string(score) + "/" + std::to_string(mStarsRequired) + ")";
-        sf::Text text(mFont, message, 32);
-        text.setPosition({220.f, 100.f});
-        text.setFillColor(sf::Color::Yellow);
-        window->draw(text);
+        float centerX = window->getSize().x / 2.f;
+        sf::FloatRect rect({centerX - 330.f, 16.f}, {660.f, 76.f});
+        Ui::DrawWoodPanel(*window, rect, 8.f);
+
+        std::string message = "Collect all the acorns first!  " + std::to_string(score) + " / " + std::to_string(mAcornsRequired);
+        float middleY = rect.position.y + rect.size.y / 2.f;
+        Ui::DrawCenteredText(*window, mFont, message, 30, {centerX, middleY - 4.f}, Ui::kGold, Ui::kTitleOutline, 3.f);
+        Ui::DrawAcorn(*window, mAcorn, {rect.position.x + 40.f, middleY}, 46.f);
+        Ui::DrawAcorn(*window, mAcorn, {rect.position.x + rect.size.x - 40.f, middleY}, 46.f);
 
         window->setView(cameraView);
     }
@@ -174,10 +240,11 @@ private:
     EntityID mPlayer;
     EntityID mScoreEntity;
     Rect mGoal;
-    int mStarsRequired;
-    std::string mFontPath;
+    int mAcornsRequired;
+    std::string mResourcePath;
     bool mQuitToMenu;  // set to true by the finish scene
     sf::Font mFont;
+    sf::Texture mAcorn;
 };
 }
 

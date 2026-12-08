@@ -267,9 +267,9 @@ void StartGameplay(EView* engine) {
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     //sm.AddSystem(std::make_unique<DebugDrawSystem>()); // DELETE later
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::WinTriggerSystem<COMPONENTS>>( player, scoreID, goal, starsRequired, gResourcePath + "font.ttf"));
+    sm.AddSystem(std::make_unique<ECSEngine::WinTriggerSystem<COMPONENTS>>( player, scoreID, goal, starsRequired, gResourcePath));
     // Pause trigger is ALWAYS last, so the pause snapshot sees a fully drawn frame
-    sm.AddSystem(std::make_unique<ECSEngine::PauseTriggerSystem<COMPONENTS>>(player, gResourcePath + "font.ttf"));
+    sm.AddSystem(std::make_unique<ECSEngine::PauseTriggerSystem<COMPONENTS>>(player, gResourcePath));
 
     engine->AddScene(scene);  // starts next frame, on top of the menu
 }
@@ -302,7 +302,7 @@ int main(int argc, char* argv[]) {
 
     auto& sm = menu->GetSystemManager();
     sm.AddSystem(std::make_unique<ECSEngine::KeyboardSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::MenuSystem<COMPONENTS>>(menuInput, gResourcePath + "font.ttf", &StartGameplay));
+    sm.AddSystem(std::make_unique<ECSEngine::MenuSystem<COMPONENTS>>(menuInput, gResourcePath, &StartGameplay)); 
 
     engine.AddScene(menu);
     engine.Run();
