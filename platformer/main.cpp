@@ -34,6 +34,7 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
+#include "FinishSystem.h"
 
 std::string gResourcePath = "../assets/";
 #define COMPONENTS                                                                             \
@@ -146,7 +147,7 @@ void AddBonusStar(SView* scene) {
     em.AddComponent(id, collision);
 }
 
-void AddScore(SView* scene) {
+EntityID AddScore(SView* scene) {
     auto& em = scene->GetEntityManager();
     auto& spm = scene->GetSpriteManager();
 
@@ -183,6 +184,7 @@ void AddScore(SView* scene) {
 
     EntityID scoreID = em.CreateEntity("Score");
     em.AddComponent(scoreID, score);
+    return scoreID;
 }
 
 void AddCamera(SView* scene, EntityID player, const Point2D& playerStart) {
@@ -205,21 +207,40 @@ void AddCamera(SView* scene, EntityID player, const Point2D& playerStart) {
     em.AddComponent(cameraID, CameraShake{0, {0.0f, 0.0f}});
 }
 
+// Total stars the player can collect = sum of every spawner's totalSpawns
+// Call it right after loading the maps, before the first frame runs
+int CountStarsToCollect(SView* scene) {
+    auto& em = scene->GetEntityManager();
+    int total = 0;
+    for (auto it = em.cbegin(); it != em.cend(); ++it) {
+        EntityID id = it->GetID();
+        if (!em.IsValid(id)) continue;
+        if (em.HasComponent<ECSEngine::SpawnComponent>(id)) {
+            total += em.GetComponent<ECSEngine::SpawnComponent>(id).totalSpawns;
+        }
+    }
+    return total;
+}
+
 void StartGameplay(EView* engine) {
     auto scene = engine->MakeScene();
     SView* s = scene.get();
 
     // 1: the world (throws "Cant open map:..." if the path is wrong)
     ECSEngine::LoadMap(*s, gResourcePath, "newsky.map", 200);
-    ECSEngine::LoadMap(*s, gResourcePath, "tree.map");
+    ECSEngine::LoadMap(*s, gResourcePath, "demo1.map");
+    ECSEngine::LoadMap(*s, gResourcePath, "doors.map");
 
     // everything else that lives in the world
+    int starsRequired = CountStarsToCollect(s); // count BEFORE adding other things
     Point2D playerStart(800.0f, 560.0f);
     EntityID player = AddPlayer(s, playerStart);
+    EntityID scoreID = AddScore(s);
     //AddBonusStar(s);
     AddScore(s);
     AddCamera(s, player, playerStart);
-
+    float goalX = 60 * 64.0f; // the blue door's column
+    Rect goal{{goalX, -1000.f}, 64.f, 4000.f};
     // They run in exactly this order every frame
     auto& sm = scene->GetSystemManager();
     sm.AddSystem(std::make_unique<ECSEngine::KeyboardSystem<COMPONENTS>>()); // read keys
@@ -233,6 +254,8 @@ void StartGameplay(EView* engine) {
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>()); // teammate's drawing
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     //sm.AddSystem(std::make_unique<DebugDrawSystem>()); // DELETE later
+    sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::WinTriggerSystem<COMPONENTS>>( player, scoreID, goal, starsRequired, gResourcePath + "font.ttf"));
     // Pause trigger is ALWAYS last, so the pause snapshot sees a fully drawn frame
     sm.AddSystem(std::make_unique<ECSEngine::PauseTriggerSystem<COMPONENTS>>(player, gResourcePath + "font.ttf"));
 

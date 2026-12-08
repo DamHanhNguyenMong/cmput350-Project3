@@ -60,8 +60,8 @@ private:
     SoundManager mSoundManager;
     WindowManager mWindowManager; // declared before scenes to outlive them
 
-    std::vector<std::shared_ptr<SceneView<Components...>>> mScenes;
-    std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes;
+    std::vector<std::shared_ptr<SceneView<Components...>>> mScenes; // the stack
+    std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes; // waiting queue
 
     bool running;
 };
@@ -74,26 +74,29 @@ ECSEngine<Components...>::ECSEngine(unsigned int width, unsigned int height,
 template <typename... Components>
 void ECSEngine<Components...>::MergeNewScenes() {
     for (auto& scene : mNewScenes)
-        mScenes.push_back(std::move(scene));
-    mNewScenes.clear();
+        mScenes.push_back(std::move(scene)); // move the scene in the waiting queue to the stack
+    mNewScenes.clear(); // clear the waiting queue
 }
 
 template <typename... Components>
 void ECSEngine<Components...>::Run() {
     while (running) {
+        // 1. apply queued pushes: new scenes are always on top of the stack
         MergeNewScenes();
+        // 2. no scenes left -> game over
         if (mScenes.empty())
             break;
-
+        // 3. window events (close button)
         if (!ProcessEvents())
             break;
 
         auto window = mWindowManager.GetWindow();
         window->clear();
-
-        // Hold a local copy so the scene stays alive for the whole frame, even if a system pops or adds scenes.
+        // 4. the TOP scene (last in the vector)
+        // Hold a local copy so the scene stays alive for the whole frame, even if a system pops or adds scenes
         auto scene = mScenes.back();
         if (scene->DoOneFrame(this) == kSceneDone)
+            // 5. scene finished -> remove it
             PopScene();
 
         window->display(); // the engine owns the final display call
