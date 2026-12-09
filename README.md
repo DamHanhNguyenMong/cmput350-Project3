@@ -42,7 +42,7 @@ The window is limited to 60 frames per second and key repeat is off. All speeds 
 | At least two shaders on a subset of objects | **`collect`** makes the player flash purple when an acorn is picked up. **`door`** changes the goal door's look once every acorn is collected, so players can see that the goal is unlocked. Each affects only its own sprites. |
 | At least three parallax layers | Sprites are drawn on separate layers, and each layer scrolls at its own speed (`WorldToWindow(point, layer)`). The sky is on layer 200 and gameplay on layer 128. Third layer is the main gameplay layer. |
 | Sprites that animate | The squirrel cycles through idle and run frames (`SpriteComponent::animationFrames`). |
-| 5 minutes of unique gameplay | Collect every acorn across the level (three maps), avoid spikes, use wall jumps and dashes, then reach the goal door. |
+| 5 minutes of unique gameplay | Collect every acorn across the level, avoid spikes, use wall jumps and dashes, then reach the goal door. |
 
 # Engine Overview
 
