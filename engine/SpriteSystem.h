@@ -36,6 +36,7 @@ public:
         auto& sm = scene->GetSpriteManager();
         auto& wm = scene->GetWindowManager();
         auto& pm = scene->GetParticleManager();
+        auto& shm = scene->GetShaderManager();
 
         std::map<uint8_t, std::map<sf::Shader*, sf::VertexArray>> parallaxLayers;
 
@@ -70,7 +71,7 @@ public:
             }
 
             // Handle the sprite's shader if it has one
-            if (spriteComponent.shader) {
+            if (spriteComponent.shader == shm.GetShader("collect")) {
                 spriteComponent.shaderTime = std::max(0.0f, spriteComponent.shaderTime - dt);  // using 1/60 as change in time
                 spriteComponent.shader->setUniform("glow", spriteComponent.shaderTime / 0.5f);
             }
