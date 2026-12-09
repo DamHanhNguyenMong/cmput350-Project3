@@ -231,6 +231,7 @@ int CountStarsToCollect(SView* scene) {
         if (em.HasComponent<ECSEngine::SpawnComponent>(id)) {
             total += em.GetComponent<ECSEngine::SpawnComponent>(id).totalSpawns;
         }
+        if (em.HasComponent<MovementComponent>(id)) { total += 1; }  // only single acorns by this point
     }
     return total;
 }
@@ -252,7 +253,7 @@ void StartGameplay(EView* engine) {
     EntityID player = AddPlayer(s, playerStart);
     EntityID scoreID = AddScore(s);
     AddCamera(s, player, playerStart);
-    float goalX = 104 * 64.0f; // the blue door's column
+    float goalX = 118 * 64.0f; // the blue door's column
     Rect goal{{goalX, -1000.f}, 64.f, 4000.f};
 
     // 3: systems, run in exactly this order every frame

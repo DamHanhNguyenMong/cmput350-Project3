@@ -14,6 +14,28 @@
 #include "SpriteManager.h"
 
 namespace ECSEngine {
+template <typename SceneT>
+void AddFloatingAcorn(SceneT& scene, const std::string& path, Point2D loc) {
+    // Adapted from main
+    auto& em = scene.GetEntityManager();
+    auto& spm = scene.GetSpriteManager();
+
+    EntityID id = em.CreateEntity("Star");
+    em.AddComponent(id, LocationComponent{loc});
+    em.AddComponent(id, MovementComponent{});  // no gravity or velocity - floats
+
+    SpriteComponent sprite{};
+    sprite.textureID = spm.RegisterTexture(path + "ACORN.png", Rect{{0, 0}, 64, 64});
+    sprite.bounds = Rect{{0, 0}, 64, 64};
+    sprite.worldSpace = true;
+    em.AddComponent(id, sprite);
+
+    CollisionComponent collision{};
+    collision.collisionBox = Rect{{0, 0}, 64, 64};
+    collision.previousLocation = loc;
+    em.AddComponent(id, collision);
+}
+
 template <typename... Components>
 void LoadMap(SceneView<Components...>& scene, const std::string& path, const std::string& file, uint8_t layer = 128) {
     // open the file
@@ -76,6 +98,12 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
     // walk the grid, one entity per known character
     for (int row = 0; row < gh && std::getline(in, line); row++) {
         for (int col = 0; col < gw && col < (int)line.size(); col++) {
+            // Single floating acorn
+            if (line[col] == '*') {
+                AddFloatingAcorn(scene, path, Point2D(col * 64.0f, row * 64.0f));
+                continue;  // no tile, no dictionary entry needed
+            }
+
             auto found = dict.find(line[col]);
             if (found == dict.end()) {
                 continue; // space or unknown character: empty tile
@@ -114,7 +142,7 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
                 em.AddComponent(id, collision);
             }
 
-            // Spawner: periodically creates stars
+            // Spawner: periodically creates acorns
             if (line[col] == 'S') {
                 SpawnComponent spawn;
                 spawn.entityID = id;
@@ -123,20 +151,7 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
                     path + "ACORN.png", Rect{{0, 0}, 64, 64});
                 spawn.timeToNextSpawn = 0; // spawn immediately
                 spawn.timeBetweenSpawns = 120; // 2 seconds at 60 fps
-                spawn.totalSpawns = 10;
-                em.AddComponent(id, spawn);
-            }
-
-            // Single star: a spawner that fires once, right away
-            if (line[col] == '*') {
-                SpawnComponent spawn;
-                spawn.entityID = id;
-                spawn.spawnType = "Star";
-                spawn.spawnTextureID = spm.RegisterTexture(
-                    path + "ACORN.png", Rect{{0, 0}, 64, 64});
-                spawn.timeToNextSpawn = 0;
-                spawn.timeBetweenSpawns = 0;
-                spawn.totalSpawns = 1;
+                spawn.totalSpawns = 5;
                 em.AddComponent(id, spawn);
             }
         }
