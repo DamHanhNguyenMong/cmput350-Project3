@@ -14,8 +14,6 @@
 // PauseTriggerSystem: lives in the gamplayscene. Ecs to open the pause scene
 // PushPauseScene: build the pause scene and queue it on the engine
 // PauseSystemm: lives in the pause scene. Ecs to close the pause scene
-// The gameplay scene owns a bool "mQuitToMenu". If the player picks "Quit to menu", pause sets it to true
-// and finishes. When gameplay runs again it sees the flag and finishes too, which brings back the main menu.
 
 namespace ECSEngine {
 
@@ -23,8 +21,8 @@ namespace ECSEngine {
 template <typename... Components>
 class PauseSystem : public System<Components...> {
 public:
-    PauseSystem(EntityID inputEntity, const std::string& resourcePath, std::shared_ptr<sf::RenderWindow> window, bool* quitToMenu)
-        : mInputEntity(inputEntity), mQuitToMenu(quitToMenu), mButtons(kNumOptions), mFrame(0) {
+    PauseSystem(EntityID inputEntity, const std::string& resourcePath, std::shared_ptr<sf::RenderWindow> window)
+        : mInputEntity(inputEntity), mButtons(kNumOptions), mFrame(0) {
         if (!mFont.openFromFile(resourcePath + "font.ttf")) {
             throw std::runtime_error("Could not load font: " + resourcePath + "font.ttf");
         }
@@ -62,12 +60,11 @@ public:
         }
 
         int chosen = mButtons.Update(*window, input, rects);
-        if (chosen == 0) { // RESUME
+        if (chosen == 0) { // RESUME: pop just the pause scene
             return kExit;
         }
         if (chosen == 1) { // QUIT TO MENU
-            *mQuitToMenu = true; // tell gameplay to leave too
-            return kExit;
+            engine->RemoveScene(2); // pause + gameplay are removed next frame
         }
 
         Draw(*window, rects);
@@ -121,7 +118,6 @@ private:
     static constexpr const char* kLabels[kNumOptions] = {"RESUME", "QUIT TO MENU"};
 
     EntityID mInputEntity;
-    bool* mQuitToMenu; // points at the flag owned by the gameplay scene
     Ui::ButtonList mButtons; // 0 = Resume, 1 = Quit to menu
     int mFrame; // for the acorn wiggle
     sf::Font mFont;
@@ -130,7 +126,7 @@ private:
 };
 // PushPauseScene: build the pause scene and queue it
 template <typename... Components>
-void PushPauseScene(EngineView<Components...>* engine, SceneView<Components...>* currentScene, const std::string& fontPath, bool* quitToMenu) {
+void PushPauseScene(EngineView<Components...>* engine, SceneView<Components...>* currentScene, const std::string& resourcePath) {
     auto window = currentScene->GetWindowManager().GetWindow();
 
     auto pause = engine->MakeScene(); // make a new scene for the pause menu
@@ -143,7 +139,7 @@ void PushPauseScene(EngineView<Components...>* engine, SceneView<Components...>*
     // Order: read keys first, then use them
     auto& systems = pause->GetSystemManager();
     systems.AddSystem(std::make_unique<KeyboardSystem<Components...>>());
-    systems.AddSystem( std::make_unique<PauseSystem<Components...>>(input, fontPath, window, quitToMenu));
+    systems.AddSystem(std::make_unique<PauseSystem<Components...>>(input, resourcePath, window));
     
     engine->AddScene(pause); // starts next frame, on top of gameplay
 }
@@ -152,7 +148,7 @@ template <typename... Components>
 class PauseTriggerSystem : public System<Components...> {
 public:
     PauseTriggerSystem(EntityID inputEntity, const std::string& resourcePath)
-        : mInputEntity(inputEntity), mResourcePath(resourcePath), mQuitToMenu(false) {}
+        : mInputEntity(inputEntity), mResourcePath(resourcePath) {}
 
     const std::string& GetName() const override {
         static std::string name("PauseTriggerSystem");
@@ -160,15 +156,10 @@ public:
     }
 
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
-        // 1: the pause scene asked to quit -> finish this scene, the menu shows again
-        if (mQuitToMenu) {
-            return kExit;
-        }
-        // 2: Esc opens the pause scene
         auto& entityManager = scene->GetEntityManager();
         InputComponent& input = entityManager.template GetComponent<InputComponent>(mInputEntity);
         if (JustPressed(input, sf::Keyboard::Scan::Escape)) {
-            PushPauseScene<Components...>(engine, scene, mResourcePath, &mQuitToMenu);
+            PushPauseScene<Components...>(engine, scene, mResourcePath);
         }
         return kContinue;
     }
@@ -176,6 +167,5 @@ public:
 private:
     EntityID mInputEntity;
     std::string mResourcePath;
-    bool mQuitToMenu; // set to true by the pause scene's "Quit to menu"
 };
 }
