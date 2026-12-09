@@ -244,7 +244,7 @@ void StartGameplay(EView* engine) {
     // 1: the world (throws "Cant open map:..." if the path is wrong)
     ECSEngine::LoadMap(*s, gResourcePath, "newsky.map", 200);
     ECSEngine::LoadMap(*s, gResourcePath, "mainMap.map");
-    ECSEngine::LoadMap(*s, gResourcePath, "doors.map");
+    ECSEngine::LoadMap(*s, gResourcePath, "doors.map", 129);
 
     // 2: everything else that lives in the world
     int acornsRequired = CountStarsToCollect(s); // count BEFORE adding other things
@@ -252,7 +252,7 @@ void StartGameplay(EView* engine) {
     EntityID player = AddPlayer(s, playerStart);
     EntityID scoreID = AddScore(s);
     AddCamera(s, player, playerStart);
-    float goalX = 84 * 64.0f; // the blue door's column
+    float goalX = 104 * 64.0f; // the blue door's column
     Rect goal{{goalX, -1000.f}, 64.f, 4000.f};
 
     // 3: systems, run in exactly this order every frame
