@@ -244,17 +244,17 @@ void StartGameplay(EView* engine) {
     ECSEngine::LoadMap(*s, gResourcePath, "mainMap.map");
     ECSEngine::LoadMap(*s, gResourcePath, "doors.map");
 
-    // everything else that lives in the world
-    int starsRequired = CountStarsToCollect(s); // count BEFORE adding other things
+    // 2: everything else that lives in the world
+    int acornsRequired = CountStarsToCollect(s); // count BEFORE adding other things
     Point2D playerStart(800.0f, 560.0f);
     EntityID player = AddPlayer(s, playerStart);
     EntityID scoreID = AddScore(s);
-    //AddBonusStar(s);
-    AddScore(s);
     AddCamera(s, player, playerStart);
+
     float goalX = 60 * 64.0f; // the blue door's column
     Rect goal{{goalX, -1000.f}, 64.f, 4000.f};
-    // They run in exactly this order every frame
+
+    // 3: systems, run in exactly this order every frame
     auto& sm = scene->GetSystemManager();
     sm.AddSystem(std::make_unique<ECSEngine::KeyboardSystem<COMPONENTS>>()); // read keys
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
@@ -264,14 +264,14 @@ void StartGameplay(EView* engine) {
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>()); // push out of walls
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>()); // move the view
-    sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>()); // teammate's drawing
+    sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>()); // draw
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
-    //sm.AddSystem(std::make_unique<DebugDrawSystem>()); // DELETE later
-    sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::WinTriggerSystem<COMPONENTS>>( player, scoreID, goal, starsRequired, gResourcePath));
+    sm.AddSystem(std::make_unique<ECSEngine::WinTriggerSystem<COMPONENTS>>(
+        player, scoreID, goal, acornsRequired, gResourcePath));
     // Pause trigger is ALWAYS last, so the pause snapshot sees a fully drawn frame
     sm.AddSystem(std::make_unique<ECSEngine::PauseTriggerSystem<COMPONENTS>>(player, gResourcePath));
 
+    // 4: particles
     auto& pm = scene->GetParticleManager();
     auto& spm = scene->GetSpriteManager();
     pm.textureID = spm.RegisterTexture(gResourcePath + "dot.png", Rect{{0, 0}, 8, 8});

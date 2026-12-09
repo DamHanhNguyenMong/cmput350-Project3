@@ -23,6 +23,7 @@ public:
     virtual std::shared_ptr<SceneView<Components...>> GetScene() = 0;
     virtual std::shared_ptr<SceneView<Components...>> MakeScene() = 0;
     virtual void AddScene(std::shared_ptr<SceneView<Components...>> scene) = 0;
+    virtual void RemoveScene(int count = 1) = 0; // deferred, applied next frame
 };
 
 template <typename... Components>
@@ -52,17 +53,25 @@ public:
         if (!mScenes.empty())
             mScenes.pop_back();
     }
+    void RemoveScene(int count = 1) override { mPendingPops += count; }
+
 
 private:
     bool ProcessEvents();
     void MergeNewScenes();
-
+    void ApplyPendingChanges() {
+        while (mPendingPops > 0 && !mScenes.empty()) { 
+            mScenes.pop_back(); --mPendingPops; 
+        }
+        mPendingPops = 0;
+        MergeNewScenes();
+    }
     SoundManager mSoundManager;
     WindowManager mWindowManager; // declared before scenes to outlive them
 
     std::vector<std::shared_ptr<SceneView<Components...>>> mScenes; // the stack
     std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes; // waiting queue
-
+    int mPendingPops = 0; // removals requested by systems this frame
     bool running;
 };
 
@@ -81,8 +90,8 @@ void ECSEngine<Components...>::MergeNewScenes() {
 template <typename... Components>
 void ECSEngine<Components...>::Run() {
     while (running) {
-        // 1. apply queued pushes: new scenes are always on top of the stack
-        MergeNewScenes();
+        // 1. apply queued removals, then queued pushes
+        ApplyPendingChanges();
         // 2. no scenes left -> game over
         if (mScenes.empty())
             break;
@@ -95,9 +104,11 @@ void ECSEngine<Components...>::Run() {
         // 4. the TOP scene (last in the vector)
         // Hold a local copy so the scene stays alive for the whole frame, even if a system pops or adds scenes
         auto scene = mScenes.back();
-        if (scene->DoOneFrame(this) == kSceneDone)
+        if (scene->DoOneFrame(this) == kSceneDone) {
             // 5. scene finished -> remove it
             PopScene();
+            continue; 
+        }
 
         window->display(); // the engine owns the final display call
     }
