@@ -414,7 +414,7 @@ All positions are in world pixels. A `LocationComponent` is the entity's top-lef
 8. **`CameraSystem`**: Follows the player in x, applies shake, and updates the `WindowManager`.
 9. **`SpriteSystem`**: Draws all sprites and particles (see below).
 10. **`SpawnSystem`**: Counts down each spawner and creates acorns after its loop.
-11. **`WinTriggerSystem`**: Checks whether the player is touching the goal.
+11. **`WinTriggerSystem`**: Sets the door shader's `tint` uniform every frame (1 when the score has reached the number of acorns in the level, otherwise 0), then checks whether the player is touching the goal.
     - With every acorn collected, it pushes the finish scene.
     - Otherwise it draws the "Collect all the acorns first" banner.
 12. **`PauseTriggerSystem`**: On Esc, pushes the pause scene. It is always last, so the pause snapshot shows a fully drawn frame.
@@ -468,6 +468,7 @@ dictionary <1/2> [<bounding boxes if dictionary 2>] ... map origin tile size
 - For every dictionary character in the map, an entity is created at `origin + (col × tileWidth, row × tileHeight)`.
 - Each one gets a location and a world-space sprite on the given layer.
 - Characters not in the dictionary are empty.
+- Goal tiles (`e` / `E`) get the `door` shader with `tint` starting at 0. The `door` shader must be registered with the scene's `ShaderManager` **before** `LoadMap` is called, which is why `StartGameplay` registers it first. `WinTriggerSystem` updates `tint` afterwards.
 
 **Type 2 maps**
 - Every tile except `S` also gets a static `CollisionComponent` with the dictionary's bounding box.
@@ -488,7 +489,7 @@ The number of acorns needed to win is the sum of every spawner's `totalSpawns`. 
 - **Per-frame timing:** Movement and timers are per frame rather than scaled by elapsed time, so the game relies on the 60 FPS limit.
 - **Collision cost:** Every dynamic entity is tested against every other entity each frame.
 - **Draw order within a layer:** Draw order follows the `(layer, shader)` grouping, not creation order. Particles are in the no-shader group of their layer.
-- **Shared shader uniforms:** A shader's uniforms are shared by everything drawn with it in one batch. Only the player uses the `collect` shader, so this is not a problem in the current game.
+- **Shared shader uniforms:** A shader's uniforms are shared by everything drawn with it in one batch. This is fine for both current shaders: only the player uses `collect`, and every door tile should show the same `tint`. It would be a problem for effects that need a different value per sprite.
 - **Fixed sprite sheet:** The sheet is a fixed 2048 × 2048 per scene, and each region is loaded from disk when it is first registered.
 - **Frozen lower scenes:** Lower scenes do not redraw while an overlay is on top; overlays show a snapshot instead.
 - **`RemoveScene(2)` assumption:** It assumes the overlay sits directly on top of gameplay.
