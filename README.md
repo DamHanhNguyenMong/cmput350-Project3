@@ -10,7 +10,7 @@ AI was used to assist with documentation, including this README, ABOUT.txt and b
 
 You play a squirrel collecting acorns.
 
-- **Acorns:** Spawners in the level drop acorns, which bounce around until the player collects them. The score in the top-left corner counts how many you have collected.
+- **Acorns:** Spawners in the level drop acorns, which bounce around until the player collects them. The score in the top-left corner counts how many you have collected. Some acorns can be found floating. They aren't spawned by a spawner, but they also need to be collected to win.
 - **Goal:** Reach the blue door at the end of the level.
 - **Locked goal:** If you reach the door before collecting every acorn, a banner at the top of the screen shows how many are still missing.
 - **Winning:** Reaching the door with every acorn opens the win screen.
