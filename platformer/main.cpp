@@ -253,7 +253,7 @@ void StartGameplay(EView* engine) {
     EntityID player = AddPlayer(s, playerStart);
     EntityID scoreID = AddScore(s);
     AddCamera(s, player, playerStart);
-    float goalX = 118 * 64.0f; // the blue door's column
+    float goalX = 132 * 64.0f; // the blue door's column
     Rect goal{{goalX, -1000.f}, 64.f, 4000.f};
 
     // 3: systems, run in exactly this order every frame
