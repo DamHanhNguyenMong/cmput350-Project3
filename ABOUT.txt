@@ -4,6 +4,22 @@ ABOUT
 Full API documentation (managers, resource lifetimes, systems) is in README.md.
 
 
+MINIMUM REQUIREMENTS AT A GLANCE
+
+- Three or more scenes: menu, gameplay, pause, plus a finish (win) scene.
+- Two or more shaders on a subset of objects:
+  - collect: the player flashes purple when an acorn is picked up.
+  - door: the goal door changes its look once every acorn is collected, so the
+    player can see that the goal is unlocked.
+- Three or more parallax layers: sprites are drawn on separate layers that
+  scroll at different speeds (sky on layer 200, gameplay on layer 128).
+  [Name the third layer here.]
+- Animated sprites: the squirrel cycles through idle and run frames.
+- Five minutes of gameplay: collect every acorn across the level, avoid
+  spikes, use wall jumps and dashes, then reach the goal door.
+  [Confirm the time of a normal run.]
+
+
 TEAM MEMBER CONTRIBUTIONS (Project 3)
 
 Hanh: Engine and gameplay integration
@@ -21,14 +37,13 @@ Zoe: Rendering and visual effects
 - Sprite animation and three parallax layers
 - Visual elements
 - Particles
+Both worked on presentation and slides.
 
-Both worked on presentation and slides. 
-
-AI USAGE
+AI USAGE (repeated from README)
 
 AI was used to assist with documentation, including the README, this file and
 brief code comments. AI was also used to help write parts of the UI code
-(UiHelpers.h and the drawing in the pause and finish scenes).
+(UiHelpers.h and the drawing in the pause and finish scenes)
 
 
 IMPLEMENTATION NOTES
@@ -59,6 +74,9 @@ Goal and win condition
 - The player must collect every acorn, then reach the blue door (column 60).
 - The number of acorns needed is the sum of every spawner's totalSpawns,
   counted right after the maps are loaded.
+- The door is drawn with the door shader. WinTriggerSystem sets its "tint"
+  uniform to 1 once every acorn is collected, so the player can see that the
+  goal is unlocked.
 - Reaching the door early shows a banner with the acorns collected so far
   (for example "3 / 5").
 - Reaching the door with every acorn opens the win screen.
@@ -75,6 +93,10 @@ Rendering
 - Collect flash: when the player collects an acorn, CollisionSystem sets the
   player's shaderTime to 0.5. SpriteSystem then fades the collect shader's
   "glow" uniform from 1 to 0 over half a second, so the player flashes purple.
+- Door shader: LoadMap gives every goal tile ('e' / 'E') the door shader with
+  tint = 0. WinTriggerSystem sets tint to 1 when the score reaches the number
+  of acorns in the level. The door shader is registered in StartGameplay
+  before the maps are loaded.
 - Particles: when two acorns collide, 8 yellow particles burst out from the
   midpoint between them. They fall under their own gravity and fade out over
   0.7 seconds.
@@ -115,6 +137,7 @@ Known limitations
 - Movement and timers are per frame, so the game relies on the 60 FPS limit.
 - Collision checks every dynamic entity against every other entity each frame.
 - A shader's uniforms are shared by every sprite drawn with it in the same
-  batch. Only the player uses the collect shader, so this does not show.
+  batch. This is fine for both shaders: only the player uses collect, and
+  every door tile should show the same tint.
 - RemoveScene(2) assumes the pause and finish overlays sit directly on top of
   gameplay.
