@@ -241,7 +241,7 @@ void StartGameplay(EView* engine) {
 
     // 1: the world (throws "Cant open map:..." if the path is wrong)
     ECSEngine::LoadMap(*s, gResourcePath, "newsky.map", 200);
-    ECSEngine::LoadMap(*s, gResourcePath, "demo1.map");
+    ECSEngine::LoadMap(*s, gResourcePath, "mainMap.map");
     ECSEngine::LoadMap(*s, gResourcePath, "doors.map");
 
     // everything else that lives in the world
