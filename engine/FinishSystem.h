@@ -29,8 +29,8 @@ namespace ECSEngine {
 template <typename... Components>
 class FinishSystem : public System<Components...> {
 public:
-    FinishSystem(EntityID inputEntity, const std::string& resourcePath, std::shared_ptr<sf::RenderWindow> window, bool* quitToMenu)
-        : mInputEntity(inputEntity), mQuitToMenu(quitToMenu), mButtons(1), mFrame(0) {
+    FinishSystem(EntityID inputEntity, const std::string& resourcePath, std::shared_ptr<sf::RenderWindow> window)
+        : mInputEntity(inputEntity), mButtons(1), mFrame(0) {
         if (!mFont.openFromFile(resourcePath + "font.ttf")) {
             throw std::runtime_error("Could not load font: " + resourcePath + "font.ttf");
         }
@@ -61,8 +61,7 @@ public:
 
         sf::FloatRect button = ButtonRect(*window);
         if (mButtons.Update(*window, input, &button) == 0) {
-            *mQuitToMenu = true;  // tell gameplay to leave too
-            return kExit;
+            engine->RemoveScene(2); // finish + gameplay go next frame -> menu
         }
 
         Draw(*window, button);
@@ -141,7 +140,6 @@ private:
     }
 
     EntityID mInputEntity;
-    bool* mQuitToMenu;
     Ui::ButtonList mButtons;
     int mFrame;
     sf::Font mFont;
@@ -152,8 +150,7 @@ private:
 
 // PushFinishScene: build the finish scene and queue it
 template <typename... Components>
-void PushFinishScene(EngineView<Components...>* engine, SceneView<Components...>* currentScene,
-                     const std::string& fontPath, bool* quitToMenu) {
+void PushFinishScene(EngineView<Components...>* engine, SceneView<Components...>* currentScene, const std::string& resourcePath) {
     auto window = currentScene->GetWindowManager().GetWindow();
     auto finish = engine->MakeScene();
 
@@ -163,7 +160,7 @@ void PushFinishScene(EngineView<Components...>* engine, SceneView<Components...>
 
     auto& systems = finish->GetSystemManager();
     systems.AddSystem(std::make_unique<KeyboardSystem<Components...>>());
-    systems.AddSystem(std::make_unique<FinishSystem<Components...>>(input, fontPath, window, quitToMenu));
+    systems.AddSystem(std::make_unique<FinishSystem<Components...>>(input, resourcePath, window));
 
     engine->AddScene(finish);
 }
@@ -175,7 +172,7 @@ public:
     // goal: rectangle in WORLD coordinates; touching it counts as "reached"
     // starsRequired: score needed to win (total stars in the level)
     WinTriggerSystem(EntityID player, EntityID scoreEntity, const Rect& goal, int acornsRequired, const std::string& resourcePath)
-        : mPlayer(player), mScoreEntity(scoreEntity), mGoal(goal), mAcornsRequired(acornsRequired), mResourcePath(resourcePath), mQuitToMenu(false) {
+        : mPlayer(player), mScoreEntity(scoreEntity), mGoal(goal), mAcornsRequired(acornsRequired), mResourcePath(resourcePath) {
         if (!mFont.openFromFile(resourcePath + "font.ttf")) {
             throw std::runtime_error("Could not load font: " + resourcePath + "font.ttf");
         }
@@ -189,13 +186,9 @@ public:
         return name;
     }
     tSystemReturn Run(EngineView<Components...>* engine, SceneView<Components...>* scene) override {
-        // 1. the finish scene asked us to leave -> finish gameplay too
-        if (mQuitToMenu) {
-            return kExit;
-        }
         auto& em = scene->GetEntityManager();
 
-        // 2. where is the player in the world?
+        // 1. where is the player in the world?
         auto& location = em.template GetComponent<LocationComponent>(mPlayer);
         auto& collision = em.template GetComponent<CollisionComponent>(mPlayer);
         Rect playerBox = WorldBox(collision.collisionBox, location.loc);
@@ -204,14 +197,14 @@ public:
         int score = em.template GetComponent<ScoreComponent>(mScoreEntity).score;
         shm.GetShader("door")->setUniform("tint", score >= mAcornsRequired ? 1.0f : 0.0f);  // set door shader
 
-        // 3. not touching the goal -> nothing to do
+        // 2. not touching the goal -> nothing to do
         if (!RectRect(playerBox, mGoal)) {
             return kContinue;
         }
 
-        // 4. at the goal. Have we collected every acorn?
+        // 3. at the goal. Have we collected every acorn?
         if (score >= mAcornsRequired) {
-            PushFinishScene<Components...>(engine, scene, mResourcePath, &mQuitToMenu);
+            PushFinishScene<Components...>(engine, scene, mResourcePath);
         } else {
             DrawBanner(scene, score);
         }
@@ -245,7 +238,6 @@ private:
     Rect mGoal;
     int mAcornsRequired;
     std::string mResourcePath;
-    bool mQuitToMenu;  // set to true by the finish scene
     sf::Font mFont;
     sf::Texture mAcorn;
 };

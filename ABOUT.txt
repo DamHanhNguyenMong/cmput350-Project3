@@ -1,0 +1,120 @@
+CMPUT 350 HW 3 - Acorn Hunt
+ABOUT
+
+Full API documentation (managers, resource lifetimes, systems) is in README.md.
+
+
+TEAM MEMBER CONTRIBUTIONS (Project 3)
+
+Hanh: Engine and gameplay integration
+- ECSEngine and the Scene API (scene stack, deferred AddScene / RemoveScene)
+- SystemManager and EngineView changes
+- Scene transitions between the menu, gameplay, pause and finish scenes
+- Integrating the existing gameplay systems into the new scene architecture
+- Connecting the systems to the sprite system and testing the full game loop
+- Documentation
+
+Zoe: Rendering and visual effects
+- SpriteManager and the shared sprite sheet
+- SpriteComponent and SpriteSystem
+- ShaderManager and two shader effects
+- Sprite animation and three parallax layers
+- Visual elements
+- Particles
+
+Both worked on presentation and slides. 
+
+AI USAGE
+
+AI was used to assist with documentation, including the README, this file and
+brief code comments. AI was also used to help write parts of the UI code
+(UiHelpers.h and the drawing in the pause and finish scenes).
+
+
+IMPLEMENTATION NOTES
+
+Scenes and engine
+- The engine keeps a stack of scenes and runs only the top one each frame.
+  Scenes below are frozen: they neither update nor draw.
+- AddScene and RemoveScene are deferred. They take effect at the start of the
+  next frame, removals first, then pushes. This makes it safe for a system to
+  change the stack in the middle of a frame.
+- A system can end its own scene by returning kExit. The rest of that scene's
+  systems are skipped, the scene is popped, and that frame is not displayed,
+  so no half-drawn frame appears.
+- "Quit to menu" (pause) and "Back to menu" (finish) call RemoveScene(2) to
+  remove the overlay and gameplay together. They return kContinue, not kExit,
+  so the scene is not popped twice.
+- Pause and finish are overlays. When one is built, it copies the window into a
+  texture. This happens mid-frame, after gameplay has drawn, so the texture
+  holds the last gameplay frame. The overlay then draws that snapshot dimmed,
+  with its panel on top.
+- KeyboardSystem runs first in every scene that reads keys. On an
+  InputComponent's first frame it treats every held key as already pressed.
+  Without this, the Esc that opens the pause scene would close it again.
+- Sounds belong to the engine and are registered once in main. Everything else
+  belongs to a scene and is rebuilt each time a new game starts.
+
+Goal and win condition
+- The player must collect every acorn, then reach the blue door (column 60).
+- The number of acorns needed is the sum of every spawner's totalSpawns,
+  counted right after the maps are loaded.
+- Reaching the door early shows a banner with the acorns collected so far
+  (for example "3 / 5").
+- Reaching the door with every acorn opens the win screen.
+
+Rendering
+- Every sprite in a scene is packed into one 2048 x 2048 sprite sheet.
+  SpriteSystem builds one vertex array per (layer, shader) pair and draws
+  layers from back (highest layer number) to front. This keeps the number of
+  draw calls small.
+- Parallax: the sky map is loaded on layer 200 and gameplay uses layer 128.
+  Particles default to layer 127, just in front of gameplay.
+- Animation: the player cycles through idle and run frames. Each frame is
+  shown for maxFrame + 1 game frames.
+- Collect flash: when the player collects an acorn, CollisionSystem sets the
+  player's shaderTime to 0.5. SpriteSystem then fades the collect shader's
+  "glow" uniform from 1 to 0 over half a second, so the player flashes purple.
+- Particles: when two acorns collide, 8 yellow particles burst out from the
+  midpoint between them. They fall under their own gravity and fade out over
+  0.7 seconds.
+
+Movement (unchanged from project 2)
+- Running: with no key held, ground friction and air drag slow the player down.
+  Horizontal direction can be changed mid-jump.
+- Jumping: releasing Z while still rising reduces the upward speed each frame,
+  so holding Z jumps higher than tapping it.
+- Gravity: the player falls faster than they rise, and falls faster still
+  while holding the down arrow.
+- Wall slide: pressing toward a wall while falling slows the fall and plays the
+  wall sound.
+- Wall jump: pressing Z while touching a wall in the air kicks the player away
+  from the wall.
+  - Holding the arrow key toward the wall lets the player climb.
+  - Holding the arrow key away from the wall, or no arrow key, jumps away from
+    the wall.
+- Dash: gravity does not act on the player during a dash.
+
+Collision, camera and score (unchanged from project 2)
+- Collision resolution compares the previous and current boxes. If the entity
+  was already overlapping, the smallest overlap is used.
+- Screen shake: when the player newly lands or hits a wall or ceiling, the
+  camera shakes. The shake decays and flips sign each frame.
+- Camera: y is fixed.
+  - hardExclusion spans 0.2 to 0.7 of the window width.
+  - softExclusion spans 0.3 to 0.5 of the window width.
+- Score: always shown as 3 digits with leading zeros, capped at 999.
+- Spawners: each acorn gets a random direction and lighter gravity, and bounces
+  off the level and off other acorns.
+
+Removed since project 2
+- The extra floating star outside the left wall.
+- The F3 debug collision boxes.
+
+Known limitations
+- Movement and timers are per frame, so the game relies on the 60 FPS limit.
+- Collision checks every dynamic entity against every other entity each frame.
+- A shader's uniforms are shared by every sprite drawn with it in the same
+  batch. Only the player uses the collect shader, so this does not show.
+- RemoveScene(2) assumes the pause and finish overlays sit directly on top of
+  gameplay.

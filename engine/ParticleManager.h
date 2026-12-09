@@ -1,8 +1,11 @@
 #pragma once
 
 #include <vector>
+#include <cstdlib>
+#include <cmath>
 
 #include "MathUtil.h"
+#include "SpriteManager.h"
 #include <SFML/Graphics/Sprite.hpp>
 
 namespace ECSEngine {
@@ -24,7 +27,7 @@ namespace ECSEngine {
                 for (int i = 0; i < count; ++i) {
                     float angle = (std::rand() % 360) * 3.14159f / 180.0f;  // random angle converted to radians
                     float speed = 60.0f + std::rand() % 120;  // random speed so each particle moves differently
-                    // particle starting at point pt with calculared velocity, and 0.4 seconds of time + maxTime
+                    // particle starting at point pt with calculared velocity, and 0.7 seconds of time + maxTime
                     mParticles.push_back({pt, {std::cos(angle) * speed, std::sin(angle) * speed}, 0.7f, 0.7f});
                 }
             };
