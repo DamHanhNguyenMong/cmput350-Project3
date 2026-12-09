@@ -193,13 +193,16 @@ public:
         auto& collision = em.template GetComponent<CollisionComponent>(mPlayer);
         Rect playerBox = WorldBox(collision.collisionBox, location.loc);
 
+        auto& shm = scene->GetShaderManager();
+        int score = em.template GetComponent<ScoreComponent>(mScoreEntity).score;
+        shm.GetShader("door")->setUniform("tint", score >= mAcornsRequired ? 1.0f : 0.0f);  // set door shader
+
         // 2. not touching the goal -> nothing to do
         if (!RectRect(playerBox, mGoal)) {
             return kContinue;
         }
 
         // 3. at the goal. Have we collected every acorn?
-        int score = em.template GetComponent<ScoreComponent>(mScoreEntity).score;
         if (score >= mAcornsRequired) {
             PushFinishScene<Components...>(engine, scene, mResourcePath);
         } else {

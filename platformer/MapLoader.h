@@ -24,6 +24,7 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
 
     auto& em = scene.GetEntityManager();
     auto& spm = scene.GetSpriteManager();
+    auto& shm = scene.GetShaderManager();
 
     // One entry of the tile dictionary: what a map character stands for
     struct Tile {
@@ -92,6 +93,15 @@ void LoadMap(SceneView<Components...>& scene, const std::string& path, const std
             sprite.bounds = tile.draw;
             sprite.worldSpace = true;
             sprite.layer = layer;
+
+            // Goal: the goal needs a particular shader
+            if (line[col] == 'e' || line[col] == 'E') {
+                sf::Shader* doorShader = shm.GetShader("door");
+                doorShader->setUniform("texture", sf::Shader::CurrentTexture);
+                doorShader->setUniform("tint", 0.0f);
+                sprite.shader = doorShader;
+            }
+
             em.AddComponent(id, sprite);
 
             // Collision: gameplay tiles are solid, except 'S' (the star spawner)

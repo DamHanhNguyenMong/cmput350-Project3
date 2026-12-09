@@ -238,6 +238,8 @@ int CountStarsToCollect(SView* scene) {
 void StartGameplay(EView* engine) {
     auto scene = engine->MakeScene();
     SView* s = scene.get();
+    auto& shm = scene->GetShaderManager();
+    shm.RegisterShader(gResourcePath + "shaders/door.frag", "door");
 
     // 1: the world (throws "Cant open map:..." if the path is wrong)
     ECSEngine::LoadMap(*s, gResourcePath, "newsky.map", 200);
@@ -250,8 +252,7 @@ void StartGameplay(EView* engine) {
     EntityID player = AddPlayer(s, playerStart);
     EntityID scoreID = AddScore(s);
     AddCamera(s, player, playerStart);
-
-    float goalX = 60 * 64.0f; // the blue door's column
+    float goalX = 84 * 64.0f; // the blue door's column
     Rect goal{{goalX, -1000.f}, 64.f, 4000.f};
 
     // 3: systems, run in exactly this order every frame
